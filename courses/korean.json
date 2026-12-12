@@ -50,6 +50,7 @@
   },
   "greens": {}
  },
+ "provider": "esri",
  "holes": [
   {
    "n": 1,

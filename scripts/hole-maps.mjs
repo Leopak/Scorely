@@ -34,7 +34,6 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) =>
   return acc;
 }, []));
 const COURSE = args.course || 'korean';
-const PROVIDER = getProvider(args.provider || 'google');
 const STEPS = String(args.steps || 'geo,render,sheet').split(',');
 const DEBUG = !!args.debug;
 const OUT_W = 720;                       // larghezza JPEG finale
@@ -49,6 +48,7 @@ const OVERPASS = [
 ];
 
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'courses', `${COURSE}.json`), 'utf8'));
+const PROVIDER = getProvider(args.provider || cfg.provider || 'esri');
 const OUT = path.join(ROOT, 'data', COURSE);
 const CACHE = path.join(ROOT, '.cache');
 fs.mkdirSync(OUT, { recursive: true });

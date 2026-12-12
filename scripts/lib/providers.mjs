@@ -20,7 +20,7 @@ export const providers = {
     label: 'Esri World Imagery',
     tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
     tileSize: 256,
-    maxzoom: 19,
+    maxzoom: 18, // oltre lo zoom 18 in molte zone (es. Thailandia rurale) restituisce "Map data not yet available"
     attribution: 'Immagini © Esri, Maxar, Earthstar Geographics',
   },
   // Esempio per il futuro (serve un token, richiede ok prima di creare account):
