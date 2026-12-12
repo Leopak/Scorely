@@ -1,0 +1,12 @@
+{
+  "name": "scorely-replay-maps",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "hole-maps": "node scripts/hole-maps.mjs"
+  },
+  "dependencies": {
+    "maplibre-gl": "^4.7.1",
+    "sharp": "^0.33.5"
+  }
+}

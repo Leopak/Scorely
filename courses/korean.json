@@ -1,0 +1,253 @@
+{
+ "id": "korean",
+ "name": "Hua Hin Korea Golf Club (ex Milford Golf Club)",
+ "location": "Pak Nam Pran, Prachuap Khiri Khan, Thailandia",
+ "supabase": {
+  "lovable_project": "2913afec-bfec-4cf7-8264-a27095a2f157",
+  "table": "course_holes",
+  "course_id": "8e5b519f-4197-46a6-8d70-e8a52ee88674"
+ },
+ "teeColor": "White",
+ "osm": {
+  "relation": 20440148,
+  "fairwayName": "fairway\\s*(\\d+)"
+ },
+ "manual": {
+  "_note": "Punti segnati a mano (lat,lng): hanno la precedenza su OSM. Aggiungi qui tee/green corretti.",
+  "tees": {
+   "2": [
+    12.434609,
+    99.973236
+   ],
+   "3": [
+    12.432613,
+    99.97698
+   ],
+   "4": [
+    12.434012,
+    99.973301
+   ],
+   "5": [
+    12.432959,
+    99.972738
+   ],
+   "6": [
+    12.434579,
+    99.972014
+   ],
+   "7": [
+    12.432288,
+    99.972991
+   ],
+   "8": [
+    12.432042,
+    99.975037
+   ],
+   "9": [
+    12.431751,
+    99.971628
+   ]
+  },
+  "greens": {}
+ },
+ "holes": [
+  {
+   "n": 1,
+   "par": 4,
+   "hs": 14,
+   "yards": {
+    "Blue": 336,
+    "Red": 290,
+    "White": 308,
+    "Yellow": 329
+   }
+  },
+  {
+   "n": 2,
+   "par": 5,
+   "hs": 2,
+   "yards": {
+    "Blue": 547,
+    "Red": 464,
+    "White": 484,
+    "Yellow": 516
+   }
+  },
+  {
+   "n": 3,
+   "par": 4,
+   "hs": 8,
+   "yards": {
+    "Blue": 411,
+    "Red": 308,
+    "White": 353,
+    "Yellow": 359
+   }
+  },
+  {
+   "n": 4,
+   "par": 3,
+   "hs": 18,
+   "yards": {
+    "Blue": 155,
+    "Red": 104,
+    "White": 135,
+    "Yellow": 142
+   }
+  },
+  {
+   "n": 5,
+   "par": 3,
+   "hs": 4,
+   "yards": {
+    "Blue": 222,
+    "Red": 155,
+    "White": 172,
+    "Yellow": 204
+   }
+  },
+  {
+   "n": 6,
+   "par": 4,
+   "hs": 10,
+   "yards": {
+    "Blue": 332,
+    "Red": 297,
+    "White": 313,
+    "Yellow": 313
+   }
+  },
+  {
+   "n": 7,
+   "par": 4,
+   "hs": 16,
+   "yards": {
+    "Blue": 365,
+    "Red": 294,
+    "White": 317,
+    "Yellow": 334
+   }
+  },
+  {
+   "n": 8,
+   "par": 4,
+   "hs": 12,
+   "yards": {
+    "Blue": 371,
+    "Red": 289,
+    "White": 322,
+    "Yellow": 335
+   }
+  },
+  {
+   "n": 9,
+   "par": 5,
+   "hs": 13,
+   "yards": {
+    "Blue": 505,
+    "Red": 452,
+    "White": 483,
+    "Yellow": 483
+   }
+  },
+  {
+   "n": 10,
+   "par": 4,
+   "hs": 3,
+   "yards": {
+    "Blue": 439,
+    "Red": 370,
+    "White": 380,
+    "Yellow": 404
+   }
+  },
+  {
+   "n": 11,
+   "par": 4,
+   "hs": 5,
+   "yards": {
+    "Blue": 399,
+    "Red": 356,
+    "White": 376,
+    "Yellow": 376
+   }
+  },
+  {
+   "n": 12,
+   "par": 4,
+   "hs": 9,
+   "yards": {
+    "Blue": 380,
+    "Red": 313,
+    "White": 335,
+    "Yellow": 348
+   }
+  },
+  {
+   "n": 13,
+   "par": 4,
+   "hs": 15,
+   "yards": {
+    "Blue": 270,
+    "Red": 221,
+    "White": 244,
+    "Yellow": 244
+   }
+  },
+  {
+   "n": 14,
+   "par": 3,
+   "hs": 11,
+   "yards": {
+    "Blue": 198,
+    "Red": 147,
+    "White": 178,
+    "Yellow": 178
+   }
+  },
+  {
+   "n": 15,
+   "par": 4,
+   "hs": 7,
+   "yards": {
+    "Blue": 399,
+    "Red": 345,
+    "White": 362,
+    "Yellow": 376
+   }
+  },
+  {
+   "n": 16,
+   "par": 5,
+   "hs": 1,
+   "yards": {
+    "Blue": 524,
+    "Red": 465,
+    "White": 485,
+    "Yellow": 504
+   }
+  },
+  {
+   "n": 17,
+   "par": 3,
+   "hs": 17,
+   "yards": {
+    "Blue": 120,
+    "Red": 92,
+    "White": 95,
+    "Yellow": 103
+   }
+  },
+  {
+   "n": 18,
+   "par": 5,
+   "hs": 6,
+   "yards": {
+    "Blue": 502,
+    "Red": 408,
+    "White": 430,
+    "Yellow": 459
+   }
+  }
+ ]
+}

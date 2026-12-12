@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>hole render</title>
+<link rel="stylesheet" href="../../node_modules/maplibre-gl/dist/maplibre-gl.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #map { position: absolute; inset: 0; }
+  #attr { position: absolute; right: 6px; bottom: 4px; font: 9px/1.2 Arial, sans-serif; color: rgba(255,255,255,.85);
+          text-shadow: 0 0 2px #000, 0 0 2px #000; pointer-events: none; z-index: 5; }
+</style>
+<script src="../../node_modules/maplibre-gl/dist/maplibre-gl.js"></script>
+</head>
+<body>
+<div id="map"></div>
+<div id="attr"></div>
+<script>
+let map;
+
+window.initMap = (prov) => new Promise((resolve, reject) => {
+  document.getElementById('attr').textContent = prov.attribution;
+  map = new maplibregl.Map({
+    container: 'map',
+    style: {
+      version: 8,
+      sources: { sat: { type: 'raster', tiles: prov.tiles, tileSize: prov.tileSize, maxzoom: prov.maxzoom } },
+      layers: [{ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 0 } }],
+    },
+    center: [99.97, 12.43], zoom: 16, maxPitch: 70, maxZoom: 23,
+    interactive: false, attributionControl: false, fadeDuration: 0,
+    canvasContextAttributes: { preserveDrawingBuffer: true },
+    preserveDrawingBuffer: true,
+  });
+  map.on('load', () => resolve(true));
+  map.on('error', (e) => console.log('maplibre error', e && e.error && e.error.message));
+  setTimeout(() => reject(new Error('timeout load')), 30000);
+});
+
+// Rilevamento (gradi, 0 = nord, senso orario) da a -> b, punti [lng,lat]
+function bearing(a, b) {
+  const r = Math.PI / 180, f1 = a[1] * r, f2 = b[1] * r, dl = (b[0] - a[0]) * r;
+  const y = Math.sin(dl) * Math.cos(f2);
+  const x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+// Trova centro (frazione f sul tragitto tee->green) e zoom tali che il tee cada a
+// yTee*H e il green a yGreen*H, con heading tee->green e il pitch richiesto.
+window.solveCamera = ({ tee, green, pitch, yTee, yGreen }) => {
+  const H = map.getContainer().clientHeight;
+  const brg = bearing(tee, green);
+  const ys = (f, z) => {
+    map.jumpTo({ center: lerp(tee, green, f), zoom: z, bearing: brg, pitch });
+    return [map.project(tee).y / H - yTee, map.project(green).y / H - yGreen];
+  };
+  let f = 0.45, z = 17;
+  for (let i = 0; i < 40; i++) {
+    const r = ys(f, z);
+    if (Math.abs(r[0]) + Math.abs(r[1]) < 1e-4) break;
+    const e = 1e-3;
+    const rf = ys(f + e, z), rz = ys(f, z + e);
+    const J = [[(rf[0] - r[0]) / e, (rz[0] - r[0]) / e], [(rf[1] - r[1]) / e, (rz[1] - r[1]) / e]];
+    const det = J[0][0] * J[1][1] - J[0][1] * J[1][0];
+    if (!det) break;
+    let df = (J[1][1] * r[0] - J[0][1] * r[1]) / det;
+    let dz = (-J[1][0] * r[0] + J[0][0] * r[1]) / det;
+    df = Math.max(-0.2, Math.min(0.2, df)); dz = Math.max(-1, Math.min(1, dz));
+    f -= df; z = Math.max(12, Math.min(22, z - dz));
+  }
+  map.jumpTo({ center: lerp(tee, green, f), zoom: z, bearing: brg, pitch });
+  return { f, zoom: z, bearing: brg, pitch, center: map.getCenter().toArray() };
+};
+
+window.setCamera = (cam) => map.jumpTo(cam);
+
+// Proietta una lista di punti [lng,lat] in pixel CSS
+window.projectAll = (pts) => pts.map((p) => { const q = map.project(p); return [q.x, q.y]; });
+
+// Sovrapposizione di debug (poligoni/punti GeoJSON)
+window.setDebug = (fc) => {
+  if (map.getSource('dbg')) { map.getSource('dbg').setData(fc); return; }
+  map.addSource('dbg', { type: 'geojson', data: fc });
+  map.addLayer({ id: 'dbg-line', type: 'line', source: 'dbg', paint: { 'line-color': '#ffeb3b', 'line-width': 2 } });
+  map.addLayer({ id: 'dbg-pt', type: 'circle', source: 'dbg', filter: ['==', '$type', 'Point'],
+    paint: { 'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#000', 'circle-stroke-width': 1.5 } });
+};
+window.clearDebug = () => {
+  for (const id of ['dbg-pt', 'dbg-line']) if (map.getLayer(id)) map.removeLayer(id);
+  if (map.getSource('dbg')) map.removeSource('dbg');
+};
+
+window.waitIdle = () => new Promise((resolve) => {
+  if (map.loaded() && map.areTilesLoaded()) { map.once('idle', () => resolve(true)); map.triggerRepaint(); return; }
+  map.once('idle', () => resolve(true));
+});
+</script>
+</body>
+</html>
