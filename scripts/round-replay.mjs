@@ -45,9 +45,30 @@ function sideOf(t) {
   return 0;
 }
 
+// Posizione della bandiera sul green, da dettato o da correzione a mano.
+// Default: centro del green. Esempi: "bandiera corta a sinistra", "bandiera in fondo a destra",
+// "bandiera quasi a bordo nel lato basso", "pin davanti". ("altezza bandiera" riguarda la palla, non conta.)
+function pinOf(h, greenR, ovPin) {
+  const texts = ovPin ? ['bandiera ' + ovPin] : h.shots.map((s) => (s.text || '').toLowerCase()).concat((h.note || '').toLowerCase());
+  for (const t of texts) {
+    const m = t.match(/(?<!altezza )(?:bandiera|pin|asta)\b([^.;()]*)/);
+    if (!m) continue;
+    const d = m[1].replace(/bordo green/g, '');
+    let fa = 0, fl = 0;
+    if (/cort|davanti|avanti|bass|inferior|in basso|front/.test(d)) fa = -1;
+    if (/lung|in fondo|dietro|alt[ao]\b|superior|in alto|back/.test(d)) fa = 1;
+    if (/sinistr/.test(d)) fl = -1;
+    if (/destr/.test(d)) fl = 1;
+    if (!fa && !fl) continue;
+    const k = /bordo|limite|estrem/.test(d) ? 0.8 : 0.5;
+    return { pos: [fa * k * greenR, fl * k * greenR], desc: m[0].trim() };
+  }
+  return { pos: [0, 0], desc: 'centro del green' };
+}
+
 // Ritorna la lista di movimenti della palla per una buca
-function rebuildHole(h, clubAvg, ov = {}) {
-  const L = h.yd, hole = [L, 0];
+function rebuildHole(h, clubAvg, ov = {}, pin = [0, 0]) {
+  const L = h.yd + pin[0], P1 = pin[1], hole = [L, P1];
   let pos = [0, 0];
   let lastHazard = null; // punto dove la palla è finita in acqua / fuori
   const moves = [];
@@ -93,7 +114,7 @@ function rebuildHole(h, clubAvg, ov = {}) {
         else if (/quasi in buca|vicino|a una yard/.test(t)) left = 1;
         else if (/putt lungo/.test(t)) left = 2.5;
         const s0 = Math.sign(pos[1]) || 1;
-        to = [L + left * 0.7, -s0 * left * 0.5];
+        to = [L + left * 0.7, P1 - s0 * left * 0.5];
       }
       if (o.to) to = o.to;
       moves.push({ kind: 'putt', n: s.n, club, text: s.text, from, to });
@@ -148,10 +169,10 @@ function rebuildHole(h, clubAvg, ov = {}) {
       let l;
       if (latMag === null) { l = -Math.sign(pos[1] || 1) * 8; long = !long ? true : long; }
       else l = (side || (/shank/.test(t) ? 1 : strong ? 1 : 0)) * latMag;
-      if (/altezza bandiera/.test(t) && R <= 15) to = [L, l || 14 * (side || 1)];
+      if (/altezza bandiera/.test(t) && R <= 15) to = [L, P1 + (l || 14 * (side || 1))];
       else {
         const along = Math.abs(l) < R ? Math.sqrt(R * R - l * l) : R * 0.5;
-        to = [long ? L + along : L - along, l];
+        to = [long ? L + along : L - along, P1 + l];
       }
       if (water && h.par === 3 && !side) to = [L * 0.85, 0];
     }
@@ -178,10 +199,13 @@ const replay = {
   verified: cfg.review?.ok || [],
   holes: round.holes.map((h) => {
     const m = maps.find((x) => x.n === h.n);
-    const moves = rebuildHole(h, round.club_avg_yd || {}, overrides[h.n] || {})
+    const ovH = overrides[h.n] || {};
+    const pin = pinOf(h, m.green_r_yd || 13, ovH.pin);
+    const moves = rebuildHole(h, round.club_avg_yd || {}, ovH, pin.pos)
       .map((mv) => ({ ...mv, from: r1(mv.from), to: r1(mv.to) }));
     return { n: h.n, par: h.par, yd: h.yd, hs: m?.hs, score: h.score, pts: h.pts, putts: h.putts,
-      img: m.img, w: m.w, h: m.h, H: m.H, len_yd: m.len_yd, tilt: m.tilt, moves };
+      img: m.img, w: m.w, h: m.h, H: m.H, len_yd: m.len_yd, tilt: m.tilt,
+      pin: r1([h.yd + pin.pos[0], pin.pos[1]]), pin_desc: pin.desc, moves };
   }),
 };
 fs.writeFileSync(path.join(DIR, 'rounds', `${ROUND}.replay.json`), JSON.stringify(replay, null, 1));

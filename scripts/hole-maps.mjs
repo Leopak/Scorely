@@ -17,6 +17,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { getProvider } from './lib/providers.mjs';
+import { detectGreens } from './lib/greens.mjs';
 
 // Dietro un proxy HTTPS il fetch di Node lo usa solo con NODE_USE_ENV_PROXY=1: rilancio con quella variabile.
 if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) {
@@ -274,7 +275,7 @@ async function render(geo) {
     const H = homography(srcPts, dstPts);
     byN[n] = { n, par: h.par, yd: h.yards?.[cfg.teeColor] ?? null, hs: h.hs, img, w: info.width, h: info.height,
       tee: P(teePx), flag: P(greenPx), heading: Math.round(cam.bearing * 10) / 10, tilt: pitch,
-      len_yd: Math.round(lenYd), H };
+      len_yd: Math.round(lenYd), H, ...(g.green_r_m ? { green_r_yd: Math.round(g.green_r_m / 0.9144) } : {}) };
     console.log(`buca ${n}: heading ${byN[n].heading}°, tilt ${pitch}°, zoom ${cam.zoom.toFixed(2)}, centro al ${(cam.f * 100).toFixed(0)}%  tee ${byN[n].tee}  flag ${byN[n].flag}${issues.length ? '  ⚠ ' + issues.join('; ') : ''}`);
     report.push({ n, issues });
 
@@ -336,10 +337,52 @@ function contactSheet(geo) {
 }
 
 // ---------- main ----------
+// Sposta il green stimato sul centro del green visibile nell'immagine (se non segnato a mano).
+// Fra i candidati sceglie quello con distanza dal tee più vicina alle yard in carta,
+// davanti al tee e non troppo lontano dalla stima.
+async function refineGreens(geo) {
+  const prov = getProvider(cfg.greenDetectProvider || 'esri');
+  fs.mkdirSync(path.join(CACHE, 'greens'), { recursive: true });
+  for (const g of geo) {
+    if (!g.tee || !g.green || g.src?.green === 'manuale') continue;
+    const h = cfg.holes.find((x) => x.n === g.n), yd = h.yards?.[cfg.teeColor];
+    const cands = await detectGreens({ provider: prov, cacheDir: CACHE, center: g.green, radiusM: 80,
+      debugFile: DEBUG ? path.join(CACHE, 'greens', `g${g.n}.jpg`) : undefined });
+    const brg0 = bearingDeg(g.tee, g.green);
+    let best = null;
+    for (const c of cands) {
+      const p = [c.lat, c.lng], dYd = distM(g.tee, p) / 0.9144;
+      const dAng = Math.abs(((bearingDeg(g.tee, p) - brg0 + 540) % 360) - 180);
+      if (dAng > 30 || dYd < 40) continue;
+      // lontano dalla stima: accettato solo se torna con le yard in carta
+      if (distM(p, g.green) > 45 && !(yd && Math.abs(dYd - yd) < 25)) continue;
+      // tee segnato a mano: conta la distanza in carta; tee stimato: conta la vicinanza alla fine del fairway
+      const teeOk = g.src?.tee === 'manuale' || g.src?.tee === 'osm-hole';
+      const cost = (teeOk ? 1 : 0.3) * Math.abs(dYd - (yd || dYd)) + (teeOk ? 0.6 : 2) * distM(p, g.green) + 1.5 * dAng;
+      if (!best || cost < best.cost) best = { ...c, cost, dYd };
+    }
+    if (best) {
+      g.green = round6([best.lat, best.lng]); g.src.green = 'immagine'; g.green_r_m = best.rM;
+      g.dist_yd = Math.round(best.dYd);
+      g.notes = (g.notes || []).filter((x) => !/^distanza tee-green/.test(x));
+      if (yd && (best.dYd < yd * 0.85 || best.dYd > yd * 1.12)) g.notes.push(`distanza tee-green ${Math.round(best.dYd)} yd contro ${yd} yd in carta`);
+      if (cands.filter((c) => distM([c.lat, c.lng], g.green) < 70).length > 1) g.notes.push('altro green vicino: controllare');
+    } else {
+      // ripiego: punta del fairway arretrata di un raggio di green verso il tee
+      g.green = round6(destPoint(g.green, bearingDeg(g.green, g.tee), 12)); g.src.green = 'stima-fairway-12m';
+      g.dist_yd = Math.round(distM(g.tee, g.green) / 0.9144);
+      g.notes = (g.notes || []).filter((x) => !/^distanza tee-green/.test(x));
+      if (yd && (g.dist_yd < yd * 0.85 || g.dist_yd > yd * 1.12)) g.notes.push(`distanza tee-green ${g.dist_yd} yd contro ${yd} yd in carta`);
+      g.notes.push('green non riconosciuto nell\'immagine: stima dalla fine del fairway');
+    }
+  }
+  return geo;
+}
+
 const geoFile = path.join(OUT, 'holes-geo.json');
 let geo;
 if (STEPS.includes('geo') || !fs.existsSync(geoFile)) {
-  geo = buildGeo(await loadOsm());
+  geo = await refineGreens(buildGeo(await loadOsm()));
   // holes-geo.json: formato richiesto + campi diagnostici (src, notes, dist_yd)
   fs.writeFileSync(geoFile, '[\n' + geo.map(({ fairway, ...g }) => ' ' + JSON.stringify(g)).join(',\n') + '\n]\n');
   for (const g of geo) console.log(`geo buca ${String(g.n).padStart(2)}: tee ${g.tee} (${g.src?.tee}) → green ${g.green} (${g.src?.green}) ${g.dist_yd ?? '?'} yd${g.notes?.length ? '  ⚠ ' + g.notes.join('; ') : ''}`);
