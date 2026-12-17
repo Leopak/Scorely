@@ -51,6 +51,17 @@
   "greens": {}
  },
  "provider": "esri",
+ "review": {
+  "_note": "Buche con tee e green verificati a vista sulla mappa",
+  "ok": [
+   2,
+   5,
+   6,
+   7,
+   15,
+   18
+  ]
+ },
  "holes": [
   {
    "n": 1,

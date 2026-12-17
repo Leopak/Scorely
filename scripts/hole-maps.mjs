@@ -78,6 +78,33 @@ function bearingDeg(a, b) { // [lat,lng]
 }
 const mean = (pts) => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
 const round6 = (p) => p.map((v) => Math.round(v * 1e6) / 1e6);
+// Punto a distanza d (m) con rilevamento brg (gradi) da p [lat,lng]
+function destPoint(p, brg, d) {
+  const f1 = toRad(p[0]), l1 = toRad(p[1]), t = toRad(brg), dr = d / R;
+  const f2 = Math.asin(Math.sin(f1) * Math.cos(dr) + Math.cos(f1) * Math.sin(dr) * Math.cos(t));
+  const l2 = l1 + Math.atan2(Math.sin(t) * Math.sin(dr) * Math.cos(f1), Math.cos(dr) - Math.sin(f1) * Math.sin(f2));
+  return [(f2 * 180) / Math.PI, (l2 * 180) / Math.PI];
+}
+// "Spazio buca" in yard: a = lungo la linea tee->green, l = laterale (+ a destra guardando il green)
+function holeToLatLng(tee, brg, a, l) {
+  return destPoint(destPoint(tee, brg, a * 0.9144), brg + 90, l * 0.9144);
+}
+// Omografia 3x3 (h33 = 1) da 4 coppie di punti: terreno piano -> immagine
+function homography(src, dst) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  for (let c = 0; c < 8; c++) { // eliminazione di Gauss con pivot
+    let piv = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+    [A[c], A[piv]] = [A[piv], A[c]]; [b[c], b[piv]] = [b[piv], b[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+  }
+  const h = b.map((v, i) => v / A[i][i]);
+  return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1].map((v) => +v.toPrecision(10));
+}
 // Punta del poligono: media dei vertici entro r metri dal vertice estremo
 const tip = (poly, extreme, r = 20) => mean(poly.filter((p) => distM(p, extreme) <= r));
 
@@ -239,8 +266,15 @@ async function render(geo) {
     const { info } = await sharp(shot).resize({ width: OUT_W }).jpeg({ quality: JPEG_Q, mozjpeg: true })
       .toFile(path.join(OUT, img)).then((info) => ({ info }));
     const P = (p) => [Math.round(p[0] * scale), Math.round(p[1] * scale)];
+    // Omografia spazio-buca (yard) -> pixel dell'immagine finale, per animare i colpi
+    const lenYd = distM(g.tee, g.green) / 0.9144, brgTG = bearingDeg(g.tee, g.green);
+    const srcPts = [[0, -40], [0, 40], [lenYd, -40], [lenYd, 40]];
+    const dstPts = (await page.evaluate((pts) => window.projectAll(pts), srcPts.map(([a, l]) => ll(holeToLatLng(g.tee, brgTG, a, l)))))
+      .map(([x, y]) => [x * scale, y * scale]);
+    const H = homography(srcPts, dstPts);
     byN[n] = { n, par: h.par, yd: h.yards?.[cfg.teeColor] ?? null, hs: h.hs, img, w: info.width, h: info.height,
-      tee: P(teePx), flag: P(greenPx), heading: Math.round(cam.bearing * 10) / 10, tilt: pitch };
+      tee: P(teePx), flag: P(greenPx), heading: Math.round(cam.bearing * 10) / 10, tilt: pitch,
+      len_yd: Math.round(lenYd), H };
     console.log(`buca ${n}: heading ${byN[n].heading}°, tilt ${pitch}°, zoom ${cam.zoom.toFixed(2)}, centro al ${(cam.f * 100).toFixed(0)}%  tee ${byN[n].tee}  flag ${byN[n].flag}${issues.length ? '  ⚠ ' + issues.join('; ') : ''}`);
     report.push({ n, issues });
 

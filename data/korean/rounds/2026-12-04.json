@@ -1,0 +1,916 @@
+{
+ "round_id": "ef7cd11d-13c1-4073-b132-c083dd3e9147",
+ "date": "2026-12-04",
+ "course": "korean",
+ "tee_color": "White",
+ "handicap": 6,
+ "total_score": 84,
+ "total_stableford": 31,
+ "club_avg_yd": {
+  "Driver": 305,
+  "Legno 4": 246,
+  "Ferro 4": 219,
+  "Ferro 5": 195,
+  "Ferro 6": 174,
+  "Ferro 7": 170,
+  "Ferro 8": 148,
+  "Ferro 9": 155,
+  "Pitch": 140,
+  "50°": 98,
+  "Sand wedge": 90,
+  "54°": 63
+ },
+ "holes": [
+  {
+   "n": 1,
+   "par": 4,
+   "yd": 308,
+   "score": 4,
+   "pts": 2,
+   "putts": 1,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Ferro 5",
+     "text": "dal tee, colpo sbagliato, in acqua a destra",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 2,
+     "club": null,
+     "text": "penalità (acqua, dedotta dallo score)",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": "Pitch",
+     "text": "da 125 yard, a 3 yard dalla buca",
+     "start_yd": 125,
+     "end_yd": null,
+     "shot_yd": 125,
+     "source": "detta"
+    },
+    {
+     "n": 4,
+     "club": "Putter",
+     "text": "in buca, par",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "par": 5,
+   "yd": 484,
+   "score": 5,
+   "pts": 3,
+   "putts": 1,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Driver",
+     "text": "sul fairway della buca 3",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 2,
+     "club": "Ferro 4",
+     "text": "a centro fairway, a 80 yard",
+     "start_yd": null,
+     "end_yd": 80,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": "50°",
+     "text": "da 80 yard, a destra del green, altezza bandiera",
+     "start_yd": 80,
+     "end_yd": null,
+     "shot_yd": 80,
+     "source": "detta"
+    },
+    {
+     "n": 4,
+     "club": null,
+     "text": "approccio un po' toppato, lungo",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 5,
+     "club": "Putter",
+     "text": "putt di rientro, in buca, par",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "par": 4,
+   "yd": 353,
+   "score": 5,
+   "pts": 1,
+   "putts": 1,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Legno 4",
+     "text": "un po' a sinistra, quasi in acqua, troppo forte e forzato",
+     "start_yd": null,
+     "end_yd": 100,
+     "shot_yd": 253,
+     "source": "dedotta"
+    },
+    {
+     "n": 2,
+     "club": "50°",
+     "text": "da 100 yard controvento, a bordo green corto",
+     "start_yd": 100,
+     "end_yd": null,
+     "shot_yd": 100,
+     "source": "detta"
+    },
+    {
+     "n": 3,
+     "club": "54°",
+     "text": "toppato, sul lato opposto del green",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 4,
+     "club": null,
+     "text": "approccino morbido",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 5,
+     "club": "Putter",
+     "text": "in buca, bogey",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "par": 3,
+   "yd": 135,
+   "score": 4,
+   "pts": 1,
+   "putts": 2,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Pitch",
+     "text": "toppato, 140 yard, lungo a sinistra sotto un albero",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": 140,
+     "source": "detta"
+    },
+    {
+     "n": 2,
+     "club": null,
+     "text": "approccino, a bordo green a sinistra, altezza bandiera",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": "Putter",
+     "text": "primo putt",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 4,
+     "club": "Putter",
+     "text": "in buca, bogey",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "par": 3,
+   "yd": 172,
+   "score": 5,
+   "pts": 1,
+   "putts": 2,
+   "shots": [
+    {
+     "n": 1,
+     "club": null,
+     "text": "dal tee, in acqua",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 2,
+     "club": null,
+     "text": "penalità (acqua, drop)",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": null,
+     "text": "dopo il drop, lungo sul green",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 4,
+     "club": "Putter",
+     "text": "primo putt",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 5,
+     "club": "Putter",
+     "text": "in buca, doppio bogey",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "par": 4,
+   "yd": 313,
+   "score": 5,
+   "pts": 1,
+   "putts": 2,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Ferro 4",
+     "text": "a destra, swing rigido",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 2,
+     "club": "Pitch",
+     "text": "a 20 yard dalla buca",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": null,
+     "text": "approccio",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 4,
+     "club": "Putter",
+     "text": "primo putt",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 5,
+     "club": "Putter",
+     "text": "in buca, bogey",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "par": 4,
+   "yd": 317,
+   "score": 4,
+   "pts": 2,
+   "putts": 2,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Driver",
+     "text": "un po' banana a destra",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 2,
+     "club": null,
+     "text": "approccio lungo, a bordo green",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": "Putter",
+     "text": "putt lungo di rientro, vicino alla buca",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 4,
+     "club": "Putter",
+     "text": "in buca, par",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "par": 4,
+   "yd": 322,
+   "score": 4,
+   "pts": 2,
+   "putts": 2,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Driver",
+     "text": "bello, un po' a destra, nel bunker",
+     "start_yd": null,
+     "end_yd": 80,
+     "shot_yd": 242,
+     "source": "dedotta"
+    },
+    {
+     "n": 2,
+     "club": "50°",
+     "text": "dal bunker per 80 yard, corto a 5-6 yard dalla buca",
+     "start_yd": 80,
+     "end_yd": null,
+     "shot_yd": 80,
+     "source": "detta"
+    },
+    {
+     "n": 3,
+     "club": "Putter",
+     "text": "quasi in buca",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 4,
+     "club": "Putter",
+     "text": "in buca, par",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "par": 5,
+   "yd": 483,
+   "score": 6,
+   "pts": 1,
+   "putts": 3,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Driver",
+     "text": "bellissimo, in fairway a 160 yard",
+     "start_yd": null,
+     "end_yd": 160,
+     "shot_yd": 323,
+     "source": "dedotta"
+    },
+    {
+     "n": 2,
+     "club": "Ferro 7",
+     "text": "da 160 yard, una specie di shank",
+     "start_yd": 160,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": "50°",
+     "text": "per 80 yard, in green lontano dalla buca",
+     "start_yd": 80,
+     "end_yd": null,
+     "shot_yd": 80,
+     "source": "detta"
+    },
+    {
+     "n": 4,
+     "club": "Putter",
+     "text": "putt lungo",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 5,
+     "club": "Putter",
+     "text": "putt vicino alla buca",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 6,
+     "club": "Putter",
+     "text": "in buca, bogey",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "par": 4,
+   "yd": 380,
+   "score": 5,
+   "pts": 2,
+   "putts": 2,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Legno 4",
+     "text": "un po' a sinistra, anche per la pendenza",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 2,
+     "club": "Ferro 8",
+     "text": "un po' corto, a bordo green",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": null,
+     "text": "approccio",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 4,
+     "club": "Putter",
+     "text": "primo putt",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 5,
+     "club": "Putter",
+     "text": "in buca, bogey",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "par": 4,
+   "yd": 376,
+   "score": 4,
+   "pts": 3,
+   "putts": 2,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Ferro 4",
+     "text": "a centro fairway, a 80 yard",
+     "start_yd": null,
+     "end_yd": 80,
+     "shot_yd": 296,
+     "source": "dedotta"
+    },
+    {
+     "n": 2,
+     "club": "50°",
+     "text": "da 80 yard, in green un po' a sinistra",
+     "start_yd": 80,
+     "end_yd": null,
+     "shot_yd": 80,
+     "source": "detta"
+    },
+    {
+     "n": 3,
+     "club": "Putter",
+     "text": "putt lungo",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 4,
+     "club": "Putter",
+     "text": "in buca, par",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "par": 4,
+   "yd": 335,
+   "score": 6,
+   "pts": 0,
+   "putts": 2,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Ferro 4",
+     "text": "un po' troppo a destra, sotto gli alberi",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 2,
+     "club": "Ferro 8",
+     "text": "dagli alberi cercando un fade, andato dritto fuori a sinistra",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": null,
+     "text": "penalità (drop)",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 4,
+     "club": null,
+     "text": "quarto colpo dopo il drop",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 5,
+     "club": "Putter",
+     "text": "primo putt",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 6,
+     "club": "Putter",
+     "text": "in buca, doppio bogey",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 13,
+   "par": 4,
+   "yd": 244,
+   "score": 3,
+   "pts": 3,
+   "putts": 1,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Legno 4",
+     "text": "perfetto, a bordo green (par 4 in discesa)",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": 244,
+     "source": "dedotta"
+    },
+    {
+     "n": 2,
+     "club": null,
+     "text": "approccino",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": "Putter",
+     "text": "in buca, birdie",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 14,
+   "par": 3,
+   "yd": 178,
+   "score": 3,
+   "pts": 2,
+   "putts": 2,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Ferro 7",
+     "text": "in green, una decina di yard lungo (forse da qui ferro 8)",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 2,
+     "club": "Putter",
+     "text": "putt lungo, a una yard",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": "Putter",
+     "text": "in buca, par",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 15,
+   "par": 4,
+   "yd": 362,
+   "score": 4,
+   "pts": 2,
+   "putts": 2,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Ferro 5",
+     "text": "perfetto, a 140 yard",
+     "start_yd": null,
+     "end_yd": 140,
+     "shot_yd": 222,
+     "source": "dedotta"
+    },
+    {
+     "n": 2,
+     "club": "Ferro 8",
+     "text": "da 140 yard, altezza bandiera a bordo green a destra (acqua superata)",
+     "start_yd": 140,
+     "end_yd": null,
+     "shot_yd": 140,
+     "source": "detta"
+    },
+    {
+     "n": 3,
+     "club": "Putter",
+     "text": "putt lungo",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 4,
+     "club": "Putter",
+     "text": "putt di ritorno, in buca, par",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 16,
+   "par": 5,
+   "yd": 485,
+   "score": 9,
+   "pts": 0,
+   "putts": null,
+   "shots": [
+    {
+     "n": 1,
+     "club": null,
+     "text": "dal tee, toppettina, in acqua",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 2,
+     "club": null,
+     "text": "penalità (acqua)",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": null,
+     "text": "nel bosco",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 5,
+     "club": null,
+     "text": "in fairway (dettato: già al quinto); colpi 4 e 6-9 non raccontati, poi di nuovo in acqua; totale 9",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 17,
+   "par": 3,
+   "yd": 95,
+   "score": 4,
+   "pts": 1,
+   "putts": 2,
+   "shots": [
+    {
+     "n": 1,
+     "club": null,
+     "text": "ferro dal tee, lungo (non toppato)",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 2,
+     "club": null,
+     "text": "approccino un po' lungo, in discesa",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 3,
+     "club": "Putter",
+     "text": "putt in salita",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 4,
+     "club": "Putter",
+     "text": "in buca, bogey",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  },
+  {
+   "n": 18,
+   "par": 5,
+   "yd": 430,
+   "score": 4,
+   "pts": 4,
+   "putts": 1,
+   "shots": [
+    {
+     "n": 1,
+     "club": "Driver",
+     "text": "mostruoso controvento, a 200 yard dal green",
+     "start_yd": null,
+     "end_yd": 200,
+     "shot_yd": 230,
+     "source": "dedotta"
+    },
+    {
+     "n": 2,
+     "club": "Ferro 4",
+     "text": "controvento, in green a 3 yard dalla buca",
+     "start_yd": 200,
+     "end_yd": null,
+     "shot_yd": 200,
+     "source": "detta"
+    },
+    {
+     "n": 3,
+     "club": "Putter",
+     "text": "putt per eagle, fermo a due centimetri",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    },
+    {
+     "n": 4,
+     "club": "Putter",
+     "text": "in buca, birdie",
+     "start_yd": null,
+     "end_yd": null,
+     "shot_yd": null,
+     "source": null
+    }
+   ]
+  }
+ ]
+}

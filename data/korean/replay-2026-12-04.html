@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scorely replay</title>
+<style>
+  :root { --bg:#0e0f11; --panel:#1b1d21; --line:#2a2d33; --txt:#f2f2f2; --mut:#9aa0a6; --acc:#3ddc84;
+          --birdie:#29b6f6; --bogey:#ffb300; --dbl:#ff5252; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--txt); font:15px/1.35 system-ui,-apple-system,Roboto,sans-serif; }
+  body { display:flex; flex-direction:column; height:100dvh; overflow:hidden; -webkit-tap-highlight-color:transparent; }
+  header { min-height:56px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px 6px; }
+  .hn { font-size:22px; font-weight:800; letter-spacing:-.3px; }
+  .hmeta { color:var(--mut); font-size:13px; }
+  .tot { text-align:right; font-size:13px; color:var(--mut); }
+  .tot b { color:var(--txt); font-size:16px; }
+  .stage { flex:1; min-height:0; display:flex; justify-content:center; align-items:flex-start; }
+  .map { position:relative; background:#000; border-radius:12px; overflow:hidden; }
+  .map img { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
+  .map svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .badge { position:absolute; top:8px; left:8px; background:rgba(0,0,0,.65); color:#ffcc00; font-size:11px; padding:3px 8px; border-radius:20px; }
+  .res { position:absolute; top:8px; right:8px; font-weight:800; font-size:13px; padding:4px 10px; border-radius:20px; background:rgba(0,0,0,.7); opacity:0; transition:opacity .3s; }
+  .res.show { opacity:1; }
+  .cap { padding:8px 12px 2px; min-height:58px; }
+  .cap .t { font-weight:700; }
+  .cap .d { color:#d6d6d6; font-size:14px; }
+  .note { color:var(--mut); font-size:11px; padding:0 12px; }
+  .ctrl { display:flex; justify-content:center; align-items:center; gap:8px; padding:6px 8px; }
+  .ctrl button { background:var(--panel); color:var(--txt); border:1px solid var(--line); border-radius:12px; min-width:46px; height:44px; font-size:17px; }
+  .ctrl button.play { min-width:64px; background:var(--acc); color:#05210f; border:0; font-size:20px; }
+  .ctrl button.sp { font-size:13px; min-width:44px; }
+  .strip { display:grid; grid-template-columns:repeat(9,1fr); gap:4px; padding:4px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .chip { background:var(--panel); border:1px solid var(--line); border-radius:8px; text-align:center; padding:2px 0 3px; cursor:pointer; }
+  .chip .k { font-size:10px; color:var(--mut); }
+  .chip .s { font-size:14px; font-weight:700; line-height:1.1; }
+  .chip.cur { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset; }
+  .chip.birdie .s { color:var(--birdie); } .chip.bogey .s { color:var(--bogey); } .chip.dbl .s { color:var(--dbl); }
+  .chip.todo .s { color:#555; }
+  #card { position:fixed; inset:0; background:rgba(0,0,0,.92); display:none; flex-direction:column; align-items:center; justify-content:center; padding:16px; z-index:20; }
+  #card.show { display:flex; }
+  #card h2 { margin:0 0 4px; font-size:20px; } #card p { margin:0 0 12px; color:var(--mut); }
+  #card table { border-collapse:collapse; font-size:13px; margin-bottom:10px; width:100%; max-width:440px; }
+  #card td, #card th { border:1px solid var(--line); text-align:center; padding:4px 0; }
+  #card th { color:var(--mut); font-weight:600; }
+  #card .big { font-size:30px; font-weight:800; margin:6px 0 2px; }
+  #card button { margin-top:10px; background:var(--acc); color:#05210f; border:0; border-radius:12px; padding:12px 22px; font-size:16px; font-weight:700; }
+  .birdie { color:var(--birdie); } .bogey { color:var(--bogey); } .dbl { color:var(--dbl); }
+</style>
+</head>
+<body>
+<header>
+  <div><div class="hn" id="hn">Buca 1</div><div class="hmeta" id="hmeta"></div></div>
+  <div class="tot"><div><b id="tscore">0</b> colpi</div><div id="tdet"></div></div>
+</header>
+<div class="stage" id="stage">
+  <div class="map" id="map">
+    <img id="img" alt="">
+    <svg id="svg" viewBox="0 0 720 1111" preserveAspectRatio="none"></svg>
+    <div class="badge" id="badge">mappa provvisoria</div>
+    <div class="res" id="res"></div>
+  </div>
+</div>
+<div class="cap"><div class="t" id="ct"></div><div class="d" id="cd"></div></div>
+<div class="note">Posizioni ricostruite dal racconto dei colpi, non da GPS.</div>
+<div class="ctrl">
+  <button id="bPrevH" title="Buca precedente">⏮</button>
+  <button id="bPrev" title="Colpo precedente">◀</button>
+  <button id="bPlay" class="play" title="Play/pausa">▶</button>
+  <button id="bNext" title="Colpo successivo">▶︎|</button>
+  <button id="bNextH" title="Buca successiva">⏭</button>
+  <button id="bSp" class="sp" title="Velocità">1×</button>
+</div>
+<div class="strip" id="strip"></div>
+<div id="card"></div>
+
+<script>
+const D = {"date":"2026-12-04","course":"Hua Hin Korea Golf Club (ex Milford Golf Club)","tee":"White","handicap":6,"total_score":84,"total_stableford":31,"verified":[2,5,6,7,15,18],"holes":[{"n":1,"par":4,"yd":308,"hs":14,"score":4,"pts":2,"putts":1,"img":"buca1.jpg","w":720,"h":1111,"H":[0.7323753795,4.796262359,359.996959,-2.260976041,1.682368928e-10,955.8251392,0.002034308957,1.760133226e-13,1],"len_yd":325,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Ferro 5","text":"dal tee, colpo sbagliato, in acqua a destra","from":[0,0],"to":[199.6,32],"water":true},{"kind":"penalty","n":2,"club":null,"text":"penalità (acqua, dedotta dallo score)","from":[199.6,32],"to":[193.6,11.2]},{"kind":"full","n":3,"club":"Pitch","text":"da 125 yard, a 3 yard dalla buca","from":[183.6,12.2],"to":[305,0]},{"kind":"putt","n":4,"club":"Putter","text":"in buca, par","from":[305,0],"to":[308,0]}]},{"n":2,"par":5,"yd":484,"hs":2,"score":5,"pts":3,"putts":1,"img":"buca2.jpg","w":720,"h":1111,"H":[0.4831664128,3.164144331,359.9954746,-1.491584451,-3.881627878e-11,955.879393,0.001342066234,-1.92054391e-13,1],"len_yd":492,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Driver","text":"sul fairway della buca 3","from":[0,0],"to":[285,38]},{"kind":"full","n":2,"club":"Ferro 4","text":"a centro fairway, a 80 yard","from":[285,38],"to":[404,0]},{"kind":"full","n":3,"club":"50°","text":"da 80 yard, a destra del green, altezza bandiera","from":[404,0],"to":[484,14]},{"kind":"chip","n":4,"club":null,"text":"approccio un po' toppato, lungo","from":[484,14],"to":[490,0]},{"kind":"putt","n":5,"club":"Putter","text":"putt di rientro, in buca, par","from":[490,0],"to":[484,0]}]},{"n":3,"par":4,"yd":353,"hs":8,"score":5,"pts":1,"putts":1,"img":"buca3.jpg","w":720,"h":1111,"H":[0.559012512,3.661241658,360.0039259,-1.725930725,-2.458627067e-10,955.8284931,0.001552878627,-7.580446514e-13,1],"len_yd":425,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Legno 4","text":"un po' a sinistra, quasi in acqua, troppo forte e forzato","from":[0,0],"to":[253.5,-10]},{"kind":"full","n":2,"club":"50°","text":"da 100 yard controvento, a bordo green corto","from":[253.5,-10],"to":[341,0]},{"kind":"chip","n":3,"club":"54°","text":"toppato, sul lato opposto del green","from":[341,0],"to":[361.9,-8]},{"kind":"chip","n":4,"club":null,"text":"approccino morbido","from":[361.9,-8],"to":[351,0]},{"kind":"putt","n":5,"club":"Putter","text":"in buca, bogey","from":[351,0],"to":[353,0]}]},{"n":4,"par":3,"yd":135,"hs":18,"score":4,"pts":1,"putts":2,"img":"buca4.jpg","w":720,"h":1111,"H":[0.9281998232,7.494030974,360.0003299,-4.70593302,-1.142494212e-10,955.8340547,0.002578340939,1.657979794e-13,1],"len_yd":163,"tilt":35,"moves":[{"kind":"full","n":1,"club":"Pitch","text":"toppato, 140 yard, lungo a sinistra sotto un albero","from":[0,0],"to":[137.5,-32]},{"kind":"chip","n":2,"club":null,"text":"approccino, a bordo green a sinistra, altezza bandiera","from":[137.5,-32],"to":[135,-9]},{"kind":"putt","n":3,"club":"Putter","text":"primo putt","from":[135,-9],"to":[136.4,1]},{"kind":"putt","n":4,"club":"Putter","text":"in buca, bogey","from":[136.4,1],"to":[135,0]}]},{"n":5,"par":3,"yd":172,"hs":4,"score":5,"pts":1,"putts":2,"img":"buca5.jpg","w":720,"h":1111,"H":[0.7925087585,6.39870315,360.0003291,-4.018146945,-5.101006761e-11,955.8288893,0.002201420265,-2.8924994e-13,1],"len_yd":191,"tilt":35,"moves":[{"kind":"full","n":1,"club":null,"text":"dal tee, in acqua","from":[0,0],"to":[146.2,0],"water":true},{"kind":"penalty","n":2,"club":null,"text":"penalità (acqua, drop)","from":[146.2,0],"to":[140.2,0]},{"kind":"chip","n":3,"club":null,"text":"dopo il drop, lungo sul green","from":[140.2,0],"to":[179,0]},{"kind":"putt","n":4,"club":"Putter","text":"primo putt","from":[179,0],"to":[173.4,-1]},{"kind":"putt","n":5,"club":"Putter","text":"in buca, doppio bogey","from":[173.4,-1],"to":[172,0]}]},{"n":6,"par":4,"yd":313,"hs":10,"score":5,"pts":1,"putts":2,"img":"buca6.jpg","w":720,"h":1111,"H":[0.7631390711,4.997815603,359.99995,-2.355974243,0,955.8254308,0.002119830023,0,1],"len_yd":312,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Ferro 4","text":"a destra, swing rigido","from":[0,0],"to":[221.2,20]},{"kind":"full","n":2,"club":"Pitch","text":"a 20 yard dalla buca","from":[221.2,20],"to":[293,0]},{"kind":"chip","n":3,"club":null,"text":"approccio","from":[293,0],"to":[310,0]},{"kind":"putt","n":4,"club":"Putter","text":"primo putt","from":[310,0],"to":[314.4,-1]},{"kind":"putt","n":5,"club":"Putter","text":"in buca, bogey","from":[314.4,-1],"to":[313,0]}]},{"n":7,"par":4,"yd":317,"hs":16,"score":4,"pts":2,"putts":2,"img":"buca7.jpg","w":720,"h":1111,"H":[0.7993592796,5.234985967,359.9971962,-2.467799187,-1.294225582e-10,955.8283545,0.002220374963,2.139630205e-13,1],"len_yd":298,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Driver","text":"un po' banana a destra","from":[0,0],"to":[260.1,10]},{"kind":"full","n":2,"club":null,"text":"approccio lungo, a bordo green","from":[260.1,10],"to":[329,0]},{"kind":"putt","n":3,"club":"Putter","text":"putt lungo di rientro, vicino alla buca","from":[329,0],"to":[317.7,-0.5]},{"kind":"putt","n":4,"club":"Putter","text":"in buca, par","from":[317.7,-0.5],"to":[317,0]}]},{"n":8,"par":4,"yd":322,"hs":12,"score":4,"pts":2,"putts":2,"img":"buca8.jpg","w":720,"h":1111,"H":[0.6209259759,4.066688207,360.0035384,-1.917052816,-1.011013771e-10,955.8283004,0.001724862267,-7.580440911e-13,1],"len_yd":383,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Driver","text":"bello, un po' a destra, nel bunker","from":[0,0],"to":[243.6,16]},{"kind":"full","n":2,"club":"50°","text":"dal bunker per 80 yard, corto a 5-6 yard dalla buca","from":[243.6,16],"to":[317,0]},{"kind":"putt","n":3,"club":"Putter","text":"quasi in buca","from":[317,0],"to":[322,0]},{"kind":"putt","n":4,"club":"Putter","text":"in buca, par","from":[322,0],"to":[322,0]}]},{"n":9,"par":5,"yd":483,"hs":13,"score":6,"pts":1,"putts":3,"img":"buca9.jpg","w":720,"h":1111,"H":[0.5953076343,3.898885676,360.0009237,-1.837970731,9.779106503e-17,955.8284847,0.001653643041,9.8959446e-14,1],"len_yd":400,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Driver","text":"bellissimo, in fairway a 160 yard","from":[0,0],"to":[323,0]},{"kind":"full","n":2,"club":"Ferro 7","text":"da 160 yard, una specie di shank","from":[323,0],"to":[403.3,25]},{"kind":"full","n":3,"club":"50°","text":"per 80 yard, in green lontano dalla buca","from":[406.7,24],"to":[469,0]},{"kind":"putt","n":4,"club":"Putter","text":"putt lungo","from":[469,0],"to":[484.8,-1.2]},{"kind":"putt","n":5,"club":"Putter","text":"putt vicino alla buca","from":[484.8,-1.2],"to":[483.7,0.5]},{"kind":"putt","n":6,"club":"Putter","text":"in buca, bogey","from":[483.7,0.5],"to":[483,0]}]},{"n":10,"par":4,"yd":380,"hs":3,"score":5,"pts":2,"putts":2,"img":"buca10.jpg","w":720,"h":1111,"H":[0.5613153554,3.676003414,359.9983856,-1.732866657,7.238174423e-11,955.8283875,0.001559191305,2.415135146e-18,1],"len_yd":424,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Legno 4","text":"un po' a sinistra, anche per la pendenza","from":[0,0],"to":[246.4,-10]},{"kind":"full","n":2,"club":"Ferro 8","text":"un po' corto, a bordo green","from":[246.4,-10],"to":[368,0]},{"kind":"chip","n":3,"club":null,"text":"approccio","from":[368,0],"to":[377,0]},{"kind":"putt","n":4,"club":"Putter","text":"primo putt","from":[377,0],"to":[381.4,-1]},{"kind":"putt","n":5,"club":"Putter","text":"in buca, bogey","from":[381.4,-1],"to":[380,0]}]},{"n":11,"par":4,"yd":376,"hs":5,"score":4,"pts":3,"putts":2,"img":"buca11.jpg","w":720,"h":1111,"H":[0.7852164124,5.142373251,359.9990446,-2.424119808,-1.533849238e-11,955.8274118,0.002181142135,-1.150060565e-13,1],"len_yd":303,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Ferro 4","text":"a centro fairway, a 80 yard","from":[0,0],"to":[296,0]},{"kind":"full","n":2,"club":"50°","text":"da 80 yard, in green un po' a sinistra","from":[296,0],"to":[370.3,-4]},{"kind":"putt","n":3,"club":"Putter","text":"putt lungo","from":[370.3,-4],"to":[377.8,1.3]},{"kind":"putt","n":4,"club":"Putter","text":"in buca, par","from":[377.8,1.3],"to":[376,0]}]},{"n":12,"par":4,"yd":335,"hs":9,"score":6,"pts":0,"putts":2,"img":"buca12.jpg","w":720,"h":1111,"H":[0.9485956967,6.212328497,359.9981096,-2.928504303,-1.91712546e-10,955.8285576,0.002634949815,-3.520247673e-13,1],"len_yd":251,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Ferro 4","text":"un po' troppo a destra, sotto gli alberi","from":[0,0],"to":[223.5,32]},{"kind":"full","n":2,"club":"Ferro 8","text":"dagli alberi cercando un fade, andato dritto fuori a sinistra","from":[223.5,32],"to":[351,-32],"out":true},{"kind":"penalty","n":3,"club":null,"text":"penalità (drop)","from":[351,-32],"to":[345,-11.2]},{"kind":"chip","n":4,"club":null,"text":"quarto colpo dopo il drop","from":[345,-11.2],"to":[329,0]},{"kind":"putt","n":5,"club":"Putter","text":"primo putt","from":[329,0],"to":[336.4,-1]},{"kind":"putt","n":6,"club":"Putter","text":"in buca, doppio bogey","from":[336.4,-1],"to":[335,0]}]},{"n":13,"par":4,"yd":244,"hs":15,"score":3,"pts":3,"putts":1,"img":"buca13.jpg","w":720,"h":1111,"H":[1.157706207,7.58199025,359.9984157,-3.574199914,1.989137774e-10,955.8411463,0.00321581234,2.081030127e-13,1],"len_yd":205,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Legno 4","text":"perfetto, a bordo green (par 4 in discesa)","from":[0,0],"to":[232,0]},{"kind":"chip","n":2,"club":null,"text":"approccino","from":[232,0],"to":[241,0]},{"kind":"putt","n":3,"club":"Putter","text":"in buca, birdie","from":[241,0],"to":[244,0]}]},{"n":14,"par":3,"yd":178,"hs":11,"score":3,"pts":2,"putts":2,"img":"buca14.jpg","w":720,"h":1111,"H":[0.8367284741,6.755741303,360.0015664,-4.24233326,1.707050198e-10,955.8291718,0.002324299213,-7.64924113e-13,1],"len_yd":181,"tilt":35,"moves":[{"kind":"full","n":1,"club":"Ferro 7","text":"in green, una decina di yard lungo (forse da qui ferro 8)","from":[0,0],"to":[188,0]},{"kind":"putt","n":2,"club":"Putter","text":"putt lungo, a una yard","from":[188,0],"to":[178.7,-0.5]},{"kind":"putt","n":3,"club":"Putter","text":"in buca, par","from":[178.7,-0.5],"to":[178,0]}]},{"n":15,"par":4,"yd":362,"hs":7,"score":4,"pts":2,"putts":2,"img":"buca15.jpg","w":720,"h":1111,"H":[0.7145863501,4.67979357,359.9968958,-2.206078776,3.364706352e-10,955.8256658,0.001984894522,2.530612896e-13,1],"len_yd":333,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Ferro 5","text":"perfetto, a 140 yard","from":[0,0],"to":[222,0]},{"kind":"full","n":2,"club":"Ferro 8","text":"da 140 yard, altezza bandiera a bordo green a destra (acqua superata)","from":[222,0],"to":[362,9]},{"kind":"putt","n":3,"club":"Putter","text":"putt lungo","from":[362,9],"to":[363.8,-1.2]},{"kind":"putt","n":4,"club":"Putter","text":"putt di ritorno, in buca, par","from":[363.8,-1.2],"to":[362,0]}]},{"n":16,"par":5,"yd":485,"hs":1,"score":9,"pts":0,"putts":null,"img":"buca16.jpg","w":720,"h":1111,"H":[0.4857295989,3.181303128,360.004498,-1.499686548,-1.682400158e-10,955.8814598,0.001349313818,-1.760058474e-13,1],"len_yd":490,"tilt":45,"moves":[{"kind":"full","n":1,"club":null,"text":"dal tee, toppettina, in acqua","from":[0,0],"to":[91.3,32],"water":true},{"kind":"penalty","n":2,"club":null,"text":"penalità (acqua)","from":[91.3,32],"to":[85.3,11.2]},{"kind":"full","n":3,"club":null,"text":"nel bosco","from":[85.3,11.2],"to":[207,32]},{"kind":"gap","from":[207,32],"to":[207,32],"label":"colpo 4 non raccontato"},{"kind":"full","n":5,"club":null,"text":"in fairway (dettato: già al quinto); colpi 4 e 6-9 non raccontati, poi di nuovo in acqua; totale 9","from":[207,32],"to":[369.5,32],"water":true},{"kind":"gap","from":[369.5,32],"to":[485,0],"label":"4 colpi non raccontati"}]},{"n":17,"par":3,"yd":95,"hs":17,"score":4,"pts":1,"putts":2,"img":"buca17.jpg","w":720,"h":1111,"H":[0.9042938592,7.301223865,360.0001118,-4.584893888,-2.727217412e-10,955.8321157,0.002511930052,5.733369119e-19,1],"len_yd":167,"tilt":35,"moves":[{"kind":"full","n":1,"club":null,"text":"ferro dal tee, lungo (non toppato)","from":[0,0],"to":[107,0]},{"kind":"chip","n":2,"club":null,"text":"approccino un po' lungo, in discesa","from":[107,0],"to":[99,0]},{"kind":"putt","n":3,"club":"Putter","text":"putt in salita","from":[99,0],"to":[96.4,-1]},{"kind":"putt","n":4,"club":"Putter","text":"in buca, bogey","from":[96.4,-1],"to":[95,0]}]},{"n":18,"par":5,"yd":430,"hs":6,"score":4,"pts":4,"putts":1,"img":"buca18.jpg","w":720,"h":1111,"H":[0.5333674418,3.493245371,360.00173,-1.646749601,1.11190773e-10,955.780712,0.001481594622,1.920627307e-13,1],"len_yd":446,"tilt":45,"moves":[{"kind":"full","n":1,"club":"Driver","text":"mostruoso controvento, a 200 yard dal green","from":[0,0],"to":[230,0]},{"kind":"full","n":2,"club":"Ferro 4","text":"controvento, in green a 3 yard dalla buca","from":[230,0],"to":[427,0]},{"kind":"putt","n":3,"club":"Putter","text":"putt per eagle, fermo a due centimetri","from":[427,0],"to":[430.1,-0.1]},{"kind":"putt","n":4,"club":"Putter","text":"in buca, birdie","from":[430.1,-0.1],"to":[430,0]}]}]};
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+const svg = $('svg');
+let hi = 0, mi = 0, playing = false, speed = 1, token = 0;
+
+// ---------- geometria ----------
+function px(h, p) { // spazio buca (yard) -> pixel immagine
+  const a = p[0] * h.len_yd / h.yd, l = p[1], H = h.H;
+  const w = H[6] * a + H[7] * l + 1;
+  return [(H[0] * a + H[1] * l + H[2]) / w, (H[3] * a + H[4] * l + H[5]) / w];
+}
+function ppy(h, p) { const q = px(h, p), r = px(h, [p[0], p[1] + 1]); return Math.hypot(r[0] - q[0], r[1] - q[1]); }
+const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+const yd = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+function apexOf(m) { const d = yd(m.from, m.to); return m.kind === 'full' ? Math.min(38, d * 0.11) : m.kind === 'chip' ? Math.min(9, d * 0.18) : 0; }
+function airPx(h, m, t) { // posizione a schermo della palla in volo al tempo t
+  const g = lerp(m.from, m.to, t), s = px(h, g);
+  const z = 4 * apexOf(m) * t * (1 - t);
+  return [s[0], s[1] - z * ppy(h, g) * Math.sin(h.tilt * Math.PI / 180) * 1.1, s];
+}
+function el(tag, attrs, parent = svg) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+function pathOf(h, m, t1 = 1) {
+  const n = 28, pts = [];
+  for (let i = 0; i <= n; i++) { const p = airPx(h, m, (i / n) * t1); pts.push(p[0].toFixed(1) + ',' + p[1].toFixed(1)); }
+  return 'M' + pts.join('L');
+}
+
+// ---------- risultato ----------
+function label(diff) { return diff <= -2 ? 'Eagle' : diff === -1 ? 'Birdie' : diff === 0 ? 'Par' : diff === 1 ? 'Bogey' : diff === 2 ? 'Doppio bogey' : '+' + diff; }
+function cls(diff) { return diff < 0 ? 'birdie' : diff === 0 ? '' : diff === 1 ? 'bogey' : 'dbl'; }
+
+// ---------- disegno ----------
+function drawStatic(h, upto) {
+  svg.innerHTML = '';
+  const tee = px(h, [0, 0]), fl = px(h, [h.yd, 0]);
+  el('rect', { x: tee[0] - 9, y: tee[1] - 9, width: 18, height: 18, fill: '#fff', stroke: '#000', 'stroke-width': 2.5, rx: 2 });
+  el('ellipse', { cx: fl[0], cy: fl[1], rx: 7, ry: 4, fill: 'rgba(0,0,0,.45)' });
+  el('line', { x1: fl[0], y1: fl[1], x2: fl[0], y2: fl[1] - 52, stroke: '#fff', 'stroke-width': 4 });
+  el('path', { d: `M${fl[0]} ${fl[1] - 52} l32 11 l-32 11z`, fill: '#ff3b30' });
+  svg.appendChild(Object.assign(document.createElementNS(NS, 'g'), { id: 'trail' }));
+  for (let k = 0; k < upto; k++) drawDone(h, h.moves[k]);
+  const last = upto ? h.moves[upto - 1].to : [0, 0];
+  const b = px(h, last);
+  ballShadow = el('ellipse', { cx: b[0], cy: b[1], rx: 8, ry: 4, fill: 'rgba(0,0,0,.5)' });
+  ball = el('circle', { cx: b[0], cy: b[1], r: 7.5, fill: '#fff', stroke: '#222', 'stroke-width': 1.5 });
+  if (upto && sameP(last, [h.yd, 0])) { ball.setAttribute('r', 5); }
+}
+let ball, ballShadow;
+const sameP = (p, q) => Math.abs(p[0] - q[0]) < .05 && Math.abs(p[1] - q[1]) < .05;
+function trailG() { return svg.querySelector('#trail') || svg; }
+function drawDone(h, m) {
+  const g = trailG();
+  if (m.kind === 'gap' || m.kind === 'penalty') {
+    const a = px(h, m.from), b = px(h, m.to);
+    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: m.kind === 'penalty' ? '#ff9800' : '#bbb', 'stroke-width': 3, 'stroke-dasharray': '8 7' }, g);
+    const c = lerp(a, b, .5);
+    const t = el('text', { x: c[0] + 10, y: c[1], fill: m.kind === 'penalty' ? '#ffb74d' : '#ddd', 'font-size': 26, 'font-weight': 700, 'paint-order': 'stroke', stroke: '#000', 'stroke-width': 4 }, g);
+    t.textContent = m.kind === 'penalty' ? '+1' : '…';
+    return;
+  }
+  const color = m.kind === 'putt' ? '#ffe082' : '#ffffff';
+  el('path', { d: pathOf(h, m), fill: 'none', stroke: color, 'stroke-width': m.kind === 'putt' ? 3 : 3.5, opacity: .85, 'stroke-linecap': 'round' }, g);
+  const e = px(h, m.to);
+  if (m.water) {
+    for (const r of [10, 20]) el('circle', { cx: e[0], cy: e[1], r, fill: 'none', stroke: '#4fc3f7', 'stroke-width': 3, opacity: .9 }, g);
+  } else if (m.kind !== 'putt' && !sameP(m.to, [h.yd, 0])) {
+    el('circle', { cx: e[0], cy: e[1], r: 11, fill: 'rgba(0,0,0,.55)', stroke: '#fff', 'stroke-width': 1.5 }, g);
+    const t = el('text', { x: e[0], y: e[1] + 5, fill: '#fff', 'font-size': 14, 'font-weight': 700, 'text-anchor': 'middle' }, g);
+    t.textContent = m.n;
+  }
+}
+
+function animate(h, m, tk) {
+  return new Promise((res) => {
+    const d = yd(m.from, m.to);
+    const dur = (m.kind === 'putt' ? 700 + d * 60 : m.kind === 'penalty' ? 900 : m.kind === 'gap' ? 1200 : 750 + Math.min(d, 300) * 5) / speed;
+    let live = null;
+    if (m.kind !== 'gap' && m.kind !== 'penalty')
+      live = el('path', { d: '', fill: 'none', stroke: m.kind === 'putt' ? '#ffe082' : '#fff', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, trailG());
+    const t0 = performance.now();
+    const ease = (t) => m.kind === 'putt' ? 1 - Math.pow(1 - t, 2.2) : t;
+    function frame(now) {
+      if (tk !== token) return res(false);
+      const t = Math.min(1, (now - t0) / dur), u = ease(t);
+      if (m.kind === 'penalty') { ball.setAttribute('opacity', t < .5 ? 1 - t * 2 : (t - .5) * 2); }
+      const p = m.kind === 'penalty' ? (t < .5 ? px(h, m.from) : px(h, m.to)) : null;
+      const [x, y, s] = p ? [p[0], p[1], p] : airPx(h, m, u);
+      ball.setAttribute('cx', x); ball.setAttribute('cy', y);
+      ballShadow.setAttribute('cx', s[0]); ballShadow.setAttribute('cy', s[1]);
+      if (live) live.setAttribute('d', pathOf(h, m, u));
+      if (t < 1) requestAnimationFrame(frame);
+      else { if (live) live.remove(); ball.setAttribute('opacity', 1); drawDone(h, m);
+        svg.appendChild(ballShadow); svg.appendChild(ball);
+        if (sameP(m.to, [h.yd, 0])) ball.setAttribute('r', 5);
+        res(true); }
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+// ---------- interfaccia ----------
+function totals(uptoHole, includeCur) {
+  let s = 0, p = 0, par = 0;
+  D.holes.forEach((h, i) => { if (i < uptoHole || (includeCur && i === uptoHole)) { s += h.score; p += h.pts; par += h.par; } });
+  return { s, p, par };
+}
+function updateHeader() {
+  const h = D.holes[hi];
+  $('hn').textContent = 'Buca ' + h.n;
+  $('hmeta').textContent = `Par ${h.par} · ${h.yd} yd · HS ${h.hs}`;
+  const done = mi >= h.moves.length;
+  const t = totals(hi, done);
+  const diff = t.s - t.par;
+  $('tscore').textContent = t.s;
+  $('tdet').textContent = `${diff > 0 ? '+' + diff : diff === 0 ? 'E' : diff} · ${t.p} pt`;
+  $('badge').style.display = D.verified.includes(h.n) ? 'none' : '';
+  const res = $('res');
+  if (done) { const d = h.score - h.par; res.textContent = `${label(d)} · ${h.pts} pt`; res.className = 'res show ' + cls(d); }
+  else res.className = 'res';
+  document.querySelectorAll('.chip').forEach((c, i) => {
+    c.classList.toggle('cur', i === hi);
+    const hh = D.holes[i], d = hh.score - hh.par;
+    const shown = i < hi || (i === hi && done);
+    c.className = 'chip' + (i === hi ? ' cur' : '') + (shown ? ' ' + cls(d) : ' todo');
+    c.querySelector('.s').textContent = shown ? hh.score : '·';
+  });
+}
+function caption() {
+  const h = D.holes[hi];
+  const m = mi > 0 ? h.moves[mi - 1] : null;
+  if (!m) { $('ct').textContent = `Dal tee · par ${h.par}, ${h.yd} yard`; $('cd').textContent = playing ? '' : 'Premi ▶ per giocare la buca'; return; }
+  if (m.kind === 'gap') { $('ct').textContent = 'Colpi non raccontati'; $('cd').textContent = m.label; }
+  else {
+    $('ct').textContent = `Colpo ${m.n}` + (m.club ? ' · ' + m.club : '') + (m.kind === 'penalty' ? ' · penalità' : '');
+    $('cd').textContent = m.text;
+  }
+  if (mi >= h.moves.length) {
+    const d = h.score - h.par;
+    $('ct').textContent = `${label(d)} · ${h.score} colpi · ${h.pts} punti`;
+    $('cd').textContent = (m.kind === 'gap' ? m.label + ' · ' : '') + (h.putts != null ? `${h.putts} putt` : '');
+  }
+}
+function show(h0, m0) {
+  token++; hi = h0; mi = m0;
+  const h = D.holes[hi];
+  const img = $('img'); if (img.dataset.n != h.n) { img.src = h.img; img.dataset.n = h.n; }
+  drawStatic(h, mi); updateHeader(); caption();
+}
+async function play() {
+  playing = true; $('bPlay').textContent = '⏸';
+  const tk = ++token;
+  while (playing && tk === token) {
+    const h = D.holes[hi];
+    if (mi < h.moves.length) {
+      if (mi === 0) caption();
+      const ok = await animate(h, h.moves[mi], tk); if (!ok) return;
+      mi++; updateHeader(); caption();
+      await wait(mi >= h.moves.length ? 1800 : 650, tk);
+    } else if (hi < D.holes.length - 1) {
+      show(hi + 1, 0); playing = true; await wait(700, token); if (!playing) return;
+      return play();
+    } else { stop(); showCard(); return; }
+  }
+}
+const wait = (ms, tk) => new Promise((r) => setTimeout(() => r(tk === token), ms / speed));
+function stop() { playing = false; token++; $('bPlay').textContent = '▶'; }
+
+function showCard() {
+  const row = (from, to) => {
+    const hs = D.holes.slice(from, to);
+    const tr = (lab, f) => `<tr><th>${lab}</th>${hs.map(f).join('')}<th>${hs.reduce((s, h) => s + (lab === 'Par' ? h.par : lab === 'Pt' ? h.pts : h.score), 0)}</th></tr>`;
+    return `<table>${tr('Buca', (h) => `<th>${h.n}</th>`).replace(/<th>\d+<\/th><\/tr>$/, '<th>Tot</th></tr>')}${tr('Par', (h) => `<td>${h.par}</td>`)}${tr('Colpi', (h) => `<td class="${cls(h.score - h.par)}"><b>${h.score}</b></td>`)}${tr('Pt', (h) => `<td>${h.pts}</td>`)}</table>`;
+  };
+  const t = totals(18, false), diff = t.s - t.par;
+  $('card').innerHTML = `<h2>${D.course}</h2><p>${new Date(D.date).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })} · tee ${D.tee === 'White' ? 'bianchi' : D.tee} · HCP ${D.handicap}</p>
+    <div class="big">${t.s} <span style="font-size:16px;color:#9aa0a6">(${diff > 0 ? '+' : ''}${diff})</span> · ${t.p} pt</div>
+    ${row(0, 9)}${row(9, 18)}<button id="again">Rivedi la gara</button>`;
+  $('card').classList.add('show');
+  $('again').onclick = () => { $('card').classList.remove('show'); show(0, 0); play(); };
+  $('card').onclick = (e) => { if (e.target.id === 'card') $('card').classList.remove('show'); };
+}
+
+// ---------- comandi ----------
+$('bPlay').onclick = () => { if (playing) stop(); else { if (hi === 17 && mi >= D.holes[17].moves.length) show(0, 0); play(); } };
+$('bNext').onclick = () => { stop(); const h = D.holes[hi]; if (mi < h.moves.length) show(hi, mi + 1); else if (hi < 17) show(hi + 1, 0); else showCard(); };
+$('bPrev').onclick = () => { stop(); if (mi > 0) show(hi, mi - 1); else if (hi > 0) show(hi - 1, D.holes[hi - 1].moves.length); };
+$('bNextH').onclick = () => { stop(); if (hi < 17) show(hi + 1, 0); else showCard(); };
+$('bPrevH').onclick = () => { stop(); show(mi > 0 ? hi : Math.max(0, hi - 1), 0); };
+$('bSp').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 0.5 : 1; $('bSp').textContent = (speed === 0.5 ? '½' : speed) + '×'; };
+D.holes.forEach((h, i) => {
+  const c = document.createElement('div'); c.className = 'chip todo';
+  c.innerHTML = `<div class="k">${h.n}</div><div class="s">·</div>`;
+  c.onclick = () => { stop(); show(i, 0); play(); };
+  $('strip').appendChild(c);
+});
+
+function fit() {
+  const st = $('stage'), r = D.holes[0].w / D.holes[0].h;
+  const H = st.clientHeight - 4, W = st.clientWidth - 16;
+  let w = Math.min(W, H * r), h = w / r;
+  Object.assign($('map').style, { width: w + 'px', height: h + 'px' });
+}
+new ResizeObserver(fit).observe($('stage'));
+D.holes.forEach((h) => { const i = new Image(); i.src = h.img; });
+show(0, 0); fit();
+</script>
+</body>
+</html>

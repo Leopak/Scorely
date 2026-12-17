@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scorely replay</title>
+<style>
+  :root { --bg:#0e0f11; --panel:#1b1d21; --line:#2a2d33; --txt:#f2f2f2; --mut:#9aa0a6; --acc:#3ddc84;
+          --birdie:#29b6f6; --bogey:#ffb300; --dbl:#ff5252; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--txt); font:15px/1.35 system-ui,-apple-system,Roboto,sans-serif; }
+  body { display:flex; flex-direction:column; height:100dvh; overflow:hidden; -webkit-tap-highlight-color:transparent; }
+  header { min-height:56px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px 6px; }
+  .hn { font-size:22px; font-weight:800; letter-spacing:-.3px; }
+  .hmeta { color:var(--mut); font-size:13px; }
+  .tot { text-align:right; font-size:13px; color:var(--mut); }
+  .tot b { color:var(--txt); font-size:16px; }
+  .stage { flex:1; min-height:0; display:flex; justify-content:center; align-items:flex-start; }
+  .map { position:relative; background:#000; border-radius:12px; overflow:hidden; }
+  .map img { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
+  .map svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .badge { position:absolute; top:8px; left:8px; background:rgba(0,0,0,.65); color:#ffcc00; font-size:11px; padding:3px 8px; border-radius:20px; }
+  .res { position:absolute; top:8px; right:8px; font-weight:800; font-size:13px; padding:4px 10px; border-radius:20px; background:rgba(0,0,0,.7); opacity:0; transition:opacity .3s; }
+  .res.show { opacity:1; }
+  .cap { padding:8px 12px 2px; min-height:58px; }
+  .cap .t { font-weight:700; }
+  .cap .d { color:#d6d6d6; font-size:14px; }
+  .note { color:var(--mut); font-size:11px; padding:0 12px; }
+  .ctrl { display:flex; justify-content:center; align-items:center; gap:8px; padding:6px 8px; }
+  .ctrl button { background:var(--panel); color:var(--txt); border:1px solid var(--line); border-radius:12px; min-width:46px; height:44px; font-size:17px; }
+  .ctrl button.play { min-width:64px; background:var(--acc); color:#05210f; border:0; font-size:20px; }
+  .ctrl button.sp { font-size:13px; min-width:44px; }
+  .strip { display:grid; grid-template-columns:repeat(9,1fr); gap:4px; padding:4px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .chip { background:var(--panel); border:1px solid var(--line); border-radius:8px; text-align:center; padding:2px 0 3px; cursor:pointer; }
+  .chip .k { font-size:10px; color:var(--mut); }
+  .chip .s { font-size:14px; font-weight:700; line-height:1.1; }
+  .chip.cur { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset; }
+  .chip.birdie .s { color:var(--birdie); } .chip.bogey .s { color:var(--bogey); } .chip.dbl .s { color:var(--dbl); }
+  .chip.todo .s { color:#555; }
+  #card { position:fixed; inset:0; background:rgba(0,0,0,.92); display:none; flex-direction:column; align-items:center; justify-content:center; padding:16px; z-index:20; }
+  #card.show { display:flex; }
+  #card h2 { margin:0 0 4px; font-size:20px; } #card p { margin:0 0 12px; color:var(--mut); }
+  #card table { border-collapse:collapse; font-size:13px; margin-bottom:10px; width:100%; max-width:440px; }
+  #card td, #card th { border:1px solid var(--line); text-align:center; padding:4px 0; }
+  #card th { color:var(--mut); font-weight:600; }
+  #card .big { font-size:30px; font-weight:800; margin:6px 0 2px; }
+  #card button { margin-top:10px; background:var(--acc); color:#05210f; border:0; border-radius:12px; padding:12px 22px; font-size:16px; font-weight:700; }
+  .birdie { color:var(--birdie); } .bogey { color:var(--bogey); } .dbl { color:var(--dbl); }
+</style>
+</head>
+<body>
+<header>
+  <div><div class="hn" id="hn">Buca 1</div><div class="hmeta" id="hmeta"></div></div>
+  <div class="tot"><div><b id="tscore">0</b> colpi</div><div id="tdet"></div></div>
+</header>
+<div class="stage" id="stage">
+  <div class="map" id="map">
+    <img id="img" alt="">
+    <svg id="svg" viewBox="0 0 720 1111" preserveAspectRatio="none"></svg>
+    <div class="badge" id="badge">mappa provvisoria</div>
+    <div class="res" id="res"></div>
+  </div>
+</div>
+<div class="cap"><div class="t" id="ct"></div><div class="d" id="cd"></div></div>
+<div class="note">Posizioni ricostruite dal racconto dei colpi, non da GPS.</div>
+<div class="ctrl">
+  <button id="bPrevH" title="Buca precedente">⏮</button>
+  <button id="bPrev" title="Colpo precedente">◀</button>
+  <button id="bPlay" class="play" title="Play/pausa">▶</button>
+  <button id="bNext" title="Colpo successivo">▶︎|</button>
+  <button id="bNextH" title="Buca successiva">⏭</button>
+  <button id="bSp" class="sp" title="Velocità">1×</button>
+</div>
+<div class="strip" id="strip"></div>
+<div id="card"></div>
+
+<script>
+const D = /*__DATA__*/null;
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+const svg = $('svg');
+let hi = 0, mi = 0, playing = false, speed = 1, token = 0;
+
+// ---------- geometria ----------
+function px(h, p) { // spazio buca (yard) -> pixel immagine
+  const a = p[0] * h.len_yd / h.yd, l = p[1], H = h.H;
+  const w = H[6] * a + H[7] * l + 1;
+  return [(H[0] * a + H[1] * l + H[2]) / w, (H[3] * a + H[4] * l + H[5]) / w];
+}
+function ppy(h, p) { const q = px(h, p), r = px(h, [p[0], p[1] + 1]); return Math.hypot(r[0] - q[0], r[1] - q[1]); }
+const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+const yd = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+function apexOf(m) { const d = yd(m.from, m.to); return m.kind === 'full' ? Math.min(38, d * 0.11) : m.kind === 'chip' ? Math.min(9, d * 0.18) : 0; }
+function airPx(h, m, t) { // posizione a schermo della palla in volo al tempo t
+  const g = lerp(m.from, m.to, t), s = px(h, g);
+  const z = 4 * apexOf(m) * t * (1 - t);
+  return [s[0], s[1] - z * ppy(h, g) * Math.sin(h.tilt * Math.PI / 180) * 1.1, s];
+}
+function el(tag, attrs, parent = svg) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+function pathOf(h, m, t1 = 1) {
+  const n = 28, pts = [];
+  for (let i = 0; i <= n; i++) { const p = airPx(h, m, (i / n) * t1); pts.push(p[0].toFixed(1) + ',' + p[1].toFixed(1)); }
+  return 'M' + pts.join('L');
+}
+
+// ---------- risultato ----------
+function label(diff) { return diff <= -2 ? 'Eagle' : diff === -1 ? 'Birdie' : diff === 0 ? 'Par' : diff === 1 ? 'Bogey' : diff === 2 ? 'Doppio bogey' : '+' + diff; }
+function cls(diff) { return diff < 0 ? 'birdie' : diff === 0 ? '' : diff === 1 ? 'bogey' : 'dbl'; }
+
+// ---------- disegno ----------
+function drawStatic(h, upto) {
+  svg.innerHTML = '';
+  const tee = px(h, [0, 0]), fl = px(h, [h.yd, 0]);
+  el('rect', { x: tee[0] - 9, y: tee[1] - 9, width: 18, height: 18, fill: '#fff', stroke: '#000', 'stroke-width': 2.5, rx: 2 });
+  el('ellipse', { cx: fl[0], cy: fl[1], rx: 7, ry: 4, fill: 'rgba(0,0,0,.45)' });
+  el('line', { x1: fl[0], y1: fl[1], x2: fl[0], y2: fl[1] - 52, stroke: '#fff', 'stroke-width': 4 });
+  el('path', { d: `M${fl[0]} ${fl[1] - 52} l32 11 l-32 11z`, fill: '#ff3b30' });
+  svg.appendChild(Object.assign(document.createElementNS(NS, 'g'), { id: 'trail' }));
+  for (let k = 0; k < upto; k++) drawDone(h, h.moves[k]);
+  const last = upto ? h.moves[upto - 1].to : [0, 0];
+  const b = px(h, last);
+  ballShadow = el('ellipse', { cx: b[0], cy: b[1], rx: 8, ry: 4, fill: 'rgba(0,0,0,.5)' });
+  ball = el('circle', { cx: b[0], cy: b[1], r: 7.5, fill: '#fff', stroke: '#222', 'stroke-width': 1.5 });
+  if (upto && sameP(last, [h.yd, 0])) { ball.setAttribute('r', 5); }
+}
+let ball, ballShadow;
+const sameP = (p, q) => Math.abs(p[0] - q[0]) < .05 && Math.abs(p[1] - q[1]) < .05;
+function trailG() { return svg.querySelector('#trail') || svg; }
+function drawDone(h, m) {
+  const g = trailG();
+  if (m.kind === 'gap' || m.kind === 'penalty') {
+    const a = px(h, m.from), b = px(h, m.to);
+    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: m.kind === 'penalty' ? '#ff9800' : '#bbb', 'stroke-width': 3, 'stroke-dasharray': '8 7' }, g);
+    const c = lerp(a, b, .5);
+    const t = el('text', { x: c[0] + 10, y: c[1], fill: m.kind === 'penalty' ? '#ffb74d' : '#ddd', 'font-size': 26, 'font-weight': 700, 'paint-order': 'stroke', stroke: '#000', 'stroke-width': 4 }, g);
+    t.textContent = m.kind === 'penalty' ? '+1' : '…';
+    return;
+  }
+  const color = m.kind === 'putt' ? '#ffe082' : '#ffffff';
+  el('path', { d: pathOf(h, m), fill: 'none', stroke: color, 'stroke-width': m.kind === 'putt' ? 3 : 3.5, opacity: .85, 'stroke-linecap': 'round' }, g);
+  const e = px(h, m.to);
+  if (m.water) {
+    for (const r of [10, 20]) el('circle', { cx: e[0], cy: e[1], r, fill: 'none', stroke: '#4fc3f7', 'stroke-width': 3, opacity: .9 }, g);
+  } else if (m.kind !== 'putt' && !sameP(m.to, [h.yd, 0])) {
+    el('circle', { cx: e[0], cy: e[1], r: 11, fill: 'rgba(0,0,0,.55)', stroke: '#fff', 'stroke-width': 1.5 }, g);
+    const t = el('text', { x: e[0], y: e[1] + 5, fill: '#fff', 'font-size': 14, 'font-weight': 700, 'text-anchor': 'middle' }, g);
+    t.textContent = m.n;
+  }
+}
+
+function animate(h, m, tk) {
+  return new Promise((res) => {
+    const d = yd(m.from, m.to);
+    const dur = (m.kind === 'putt' ? 700 + d * 60 : m.kind === 'penalty' ? 900 : m.kind === 'gap' ? 1200 : 750 + Math.min(d, 300) * 5) / speed;
+    let live = null;
+    if (m.kind !== 'gap' && m.kind !== 'penalty')
+      live = el('path', { d: '', fill: 'none', stroke: m.kind === 'putt' ? '#ffe082' : '#fff', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, trailG());
+    const t0 = performance.now();
+    const ease = (t) => m.kind === 'putt' ? 1 - Math.pow(1 - t, 2.2) : t;
+    function frame(now) {
+      if (tk !== token) return res(false);
+      const t = Math.min(1, (now - t0) / dur), u = ease(t);
+      if (m.kind === 'penalty') { ball.setAttribute('opacity', t < .5 ? 1 - t * 2 : (t - .5) * 2); }
+      const p = m.kind === 'penalty' ? (t < .5 ? px(h, m.from) : px(h, m.to)) : null;
+      const [x, y, s] = p ? [p[0], p[1], p] : airPx(h, m, u);
+      ball.setAttribute('cx', x); ball.setAttribute('cy', y);
+      ballShadow.setAttribute('cx', s[0]); ballShadow.setAttribute('cy', s[1]);
+      if (live) live.setAttribute('d', pathOf(h, m, u));
+      if (t < 1) requestAnimationFrame(frame);
+      else { if (live) live.remove(); ball.setAttribute('opacity', 1); drawDone(h, m);
+        svg.appendChild(ballShadow); svg.appendChild(ball);
+        if (sameP(m.to, [h.yd, 0])) ball.setAttribute('r', 5);
+        res(true); }
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+// ---------- interfaccia ----------
+function totals(uptoHole, includeCur) {
+  let s = 0, p = 0, par = 0;
+  D.holes.forEach((h, i) => { if (i < uptoHole || (includeCur && i === uptoHole)) { s += h.score; p += h.pts; par += h.par; } });
+  return { s, p, par };
+}
+function updateHeader() {
+  const h = D.holes[hi];
+  $('hn').textContent = 'Buca ' + h.n;
+  $('hmeta').textContent = `Par ${h.par} · ${h.yd} yd · HS ${h.hs}`;
+  const done = mi >= h.moves.length;
+  const t = totals(hi, done);
+  const diff = t.s - t.par;
+  $('tscore').textContent = t.s;
+  $('tdet').textContent = `${diff > 0 ? '+' + diff : diff === 0 ? 'E' : diff} · ${t.p} pt`;
+  $('badge').style.display = D.verified.includes(h.n) ? 'none' : '';
+  const res = $('res');
+  if (done) { const d = h.score - h.par; res.textContent = `${label(d)} · ${h.pts} pt`; res.className = 'res show ' + cls(d); }
+  else res.className = 'res';
+  document.querySelectorAll('.chip').forEach((c, i) => {
+    c.classList.toggle('cur', i === hi);
+    const hh = D.holes[i], d = hh.score - hh.par;
+    const shown = i < hi || (i === hi && done);
+    c.className = 'chip' + (i === hi ? ' cur' : '') + (shown ? ' ' + cls(d) : ' todo');
+    c.querySelector('.s').textContent = shown ? hh.score : '·';
+  });
+}
+function caption() {
+  const h = D.holes[hi];
+  const m = mi > 0 ? h.moves[mi - 1] : null;
+  if (!m) { $('ct').textContent = `Dal tee · par ${h.par}, ${h.yd} yard`; $('cd').textContent = playing ? '' : 'Premi ▶ per giocare la buca'; return; }
+  if (m.kind === 'gap') { $('ct').textContent = 'Colpi non raccontati'; $('cd').textContent = m.label; }
+  else {
+    $('ct').textContent = `Colpo ${m.n}` + (m.club ? ' · ' + m.club : '') + (m.kind === 'penalty' ? ' · penalità' : '');
+    $('cd').textContent = m.text;
+  }
+  if (mi >= h.moves.length) {
+    const d = h.score - h.par;
+    $('ct').textContent = `${label(d)} · ${h.score} colpi · ${h.pts} punti`;
+    $('cd').textContent = (m.kind === 'gap' ? m.label + ' · ' : '') + (h.putts != null ? `${h.putts} putt` : '');
+  }
+}
+function show(h0, m0) {
+  token++; hi = h0; mi = m0;
+  const h = D.holes[hi];
+  const img = $('img'); if (img.dataset.n != h.n) { img.src = h.img; img.dataset.n = h.n; }
+  drawStatic(h, mi); updateHeader(); caption();
+}
+async function play() {
+  playing = true; $('bPlay').textContent = '⏸';
+  const tk = ++token;
+  while (playing && tk === token) {
+    const h = D.holes[hi];
+    if (mi < h.moves.length) {
+      if (mi === 0) caption();
+      const ok = await animate(h, h.moves[mi], tk); if (!ok) return;
+      mi++; updateHeader(); caption();
+      await wait(mi >= h.moves.length ? 1800 : 650, tk);
+    } else if (hi < D.holes.length - 1) {
+      show(hi + 1, 0); playing = true; await wait(700, token); if (!playing) return;
+      return play();
+    } else { stop(); showCard(); return; }
+  }
+}
+const wait = (ms, tk) => new Promise((r) => setTimeout(() => r(tk === token), ms / speed));
+function stop() { playing = false; token++; $('bPlay').textContent = '▶'; }
+
+function showCard() {
+  const row = (from, to) => {
+    const hs = D.holes.slice(from, to);
+    const tr = (lab, f) => `<tr><th>${lab}</th>${hs.map(f).join('')}<th>${hs.reduce((s, h) => s + (lab === 'Par' ? h.par : lab === 'Pt' ? h.pts : h.score), 0)}</th></tr>`;
+    return `<table>${tr('Buca', (h) => `<th>${h.n}</th>`).replace(/<th>\d+<\/th><\/tr>$/, '<th>Tot</th></tr>')}${tr('Par', (h) => `<td>${h.par}</td>`)}${tr('Colpi', (h) => `<td class="${cls(h.score - h.par)}"><b>${h.score}</b></td>`)}${tr('Pt', (h) => `<td>${h.pts}</td>`)}</table>`;
+  };
+  const t = totals(18, false), diff = t.s - t.par;
+  $('card').innerHTML = `<h2>${D.course}</h2><p>${new Date(D.date).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })} · tee ${D.tee === 'White' ? 'bianchi' : D.tee} · HCP ${D.handicap}</p>
+    <div class="big">${t.s} <span style="font-size:16px;color:#9aa0a6">(${diff > 0 ? '+' : ''}${diff})</span> · ${t.p} pt</div>
+    ${row(0, 9)}${row(9, 18)}<button id="again">Rivedi la gara</button>`;
+  $('card').classList.add('show');
+  $('again').onclick = () => { $('card').classList.remove('show'); show(0, 0); play(); };
+  $('card').onclick = (e) => { if (e.target.id === 'card') $('card').classList.remove('show'); };
+}
+
+// ---------- comandi ----------
+$('bPlay').onclick = () => { if (playing) stop(); else { if (hi === 17 && mi >= D.holes[17].moves.length) show(0, 0); play(); } };
+$('bNext').onclick = () => { stop(); const h = D.holes[hi]; if (mi < h.moves.length) show(hi, mi + 1); else if (hi < 17) show(hi + 1, 0); else showCard(); };
+$('bPrev').onclick = () => { stop(); if (mi > 0) show(hi, mi - 1); else if (hi > 0) show(hi - 1, D.holes[hi - 1].moves.length); };
+$('bNextH').onclick = () => { stop(); if (hi < 17) show(hi + 1, 0); else showCard(); };
+$('bPrevH').onclick = () => { stop(); show(mi > 0 ? hi : Math.max(0, hi - 1), 0); };
+$('bSp').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 0.5 : 1; $('bSp').textContent = (speed === 0.5 ? '½' : speed) + '×'; };
+D.holes.forEach((h, i) => {
+  const c = document.createElement('div'); c.className = 'chip todo';
+  c.innerHTML = `<div class="k">${h.n}</div><div class="s">·</div>`;
+  c.onclick = () => { stop(); show(i, 0); play(); };
+  $('strip').appendChild(c);
+});
+
+function fit() {
+  const st = $('stage'), r = D.holes[0].w / D.holes[0].h;
+  const H = st.clientHeight - 4, W = st.clientWidth - 16;
+  let w = Math.min(W, H * r), h = w / r;
+  Object.assign($('map').style, { width: w + 'px', height: h + 'px' });
+}
+new ResizeObserver(fit).observe($('stage'));
+D.holes.forEach((h) => { const i = new Image(); i.src = h.img; });
+show(0, 0); fit();
+</script>
+</body>
+</html>

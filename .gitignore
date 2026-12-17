@@ -1,3 +1,4 @@
 node_modules/
 .cache/
 data/*/anteprima.html
+data/*/*-standalone.html
